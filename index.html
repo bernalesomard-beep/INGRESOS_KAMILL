@@ -1387,6 +1387,7 @@ async function confirmPlantillaUpload() {
 }
 
 
+let registroData = [];
 let detalleData = [];
 let registroFiltered = [];
 let detalleFiltered = [];
@@ -1560,20 +1561,6 @@ function _resolveKey(pairs, names) {
 function colVal(row, names) {
   if (!row || typeof row !== 'object') return '';
   const pairs = _getKeyPairs(row);
-  const namesUpper = names.map(n => n.toUpperCase());
-  // Exact match first
-  for (const { k, kn } of pairs) {
-    for (const nu of namesUpper) {
-      if (kn === nu) return String(row[k] == null ? '' : row[k]).replace(/[\r\n]+/g, ' ').trim();
-    }
-  }
-  // Fallback: includes
-  for (const { k, kn } of pairs) {
-    for (const nu of namesUpper) {
-      if (kn.includes(nu)) return String(row[k] == null ? '' : row[k]).replace(/[\r\n]+/g, ' ').trim();
-    }
-  }
-  return '';
   const nk = names.join('|');
   let k = pairs.shape.res.get(nk);
   if (k === undefined) { k = _resolveKey(pairs, names); pairs.shape.res.set(nk, k); }
@@ -1687,7 +1674,6 @@ function filterRegistro() {
       if (docKey && !String(r[docKey]||'').toLowerCase().includes(doc)) return false;
     }
     if (q) {
-      if (!Object.values(r).join(' ').toLowerCase().includes(q)) return false;
       if (!_rowText(r).includes(q)) return false;
     }
     return true;
@@ -1768,15 +1754,6 @@ function clearRegistroSelection() {
   updateRegistroBulkBar();
 }
 
-function exportRegistroSelected() {
-  const rows = [...selectedRegistroRows].map(i => registroFiltered[i]);
-  downloadXLS('seleccion_registro.xls', rows, 'Registro');
-}
-
-function exportRegistro() {
-  downloadXLS('registro_ingresos.xls', registroFiltered, 'Registro');
-}
-
 // Columnas que se muestran con badge de color (tipo MES)
 const BADGE_COLS = ['MES'];
 // Columnas numéricas
@@ -1792,7 +1769,6 @@ function renderRegistroTable(rows) {
     return;
   }
 
-  tbody.innerHTML = rows.map((r, i) => {
   tbody.innerHTML = rows.slice(0, _lim.registro).map((r, i) => {
     const isSelected = selectedRegistroRows.has(i);
     const cells = registroKeys.map(k => {
@@ -1830,7 +1806,6 @@ function renderRegistroTable(rows) {
       }
       return `<td class="px-md py-sm text-on-surface-variant font-mono-data text-[12px]">${v}</td>`;
     }).join('');
-    }).join('') + _moreRow('registro', rows.length, registroKeys.length + 1);
 
     return `<tr class="hover:bg-blue-50/40 transition-colors ${isSelected ? 'bg-blue-50' : ''}">
       <td class="px-md py-sm">
@@ -1838,7 +1813,7 @@ function renderRegistroTable(rows) {
       </td>
       ${cells}
     </tr>`;
-  }).join('');
+  }).join('') + _moreRow('registro', rows.length, registroKeys.length + 1);
 
   document.getElementById('registroCount').textContent = rows.length.toLocaleString('es-PE') + ' registros';
 }
@@ -2032,7 +2007,6 @@ function renderTicketTable(rows) {
     return;
   }
 
-  tbody.innerHTML = rows.map(t => {
   tbody.innerHTML = rows.slice(0, _lim.ticket).map(t => {
     const mesCap = t.mes ? String(t.mes).charAt(0).toUpperCase() + String(t.mes).slice(1) : '—';
     const cls = TICKET_ESTATUS_STYLES[String(t.estatus).toUpperCase()] || 'bg-gray-100 text-gray-600';
@@ -2051,7 +2025,6 @@ function renderTicketTable(rows) {
       <td class="px-md py-sm"><span class="inline-block px-sm py-xs rounded-full text-[11px] font-bold ${cls}">${t.estatus || '—'}</span></td>
       <td class="px-md py-sm"><span class="inline-block px-sm py-xs rounded-full text-[11px] font-bold ${ltCls}">${t.leadTime || '—'}</span></td>
     </tr>`;
-  }).join('');
   }).join('') + _moreRow('ticket', rows.length, 12);
 
   const totalRecibida = rows.reduce((s, t) => s + t.recibida, 0);
@@ -2399,11 +2372,6 @@ function clearSelection() {
   updateBulkBar();
 }
 
-function exportSelected() {
-  const rows = [...selectedRows].map(i => detalleFiltered[i]);
-  download('seleccion_detalle.csv', Papa.unparse(rows), 'text/csv');
-}
-
 // ========== SORTING ==========
 let sortCol = null, sortDir = 1;
 function sortDetalle(col) {
@@ -2433,7 +2401,6 @@ function renderDetalleTable(rows) {
     document.getElementById('detalleTotal').textContent = '';
     return;
   }
-  tbody.innerHTML = rows.map((r, i) => {
   tbody.innerHTML = rows.slice(0, _lim.detalle).map((r, i) => {
     const mes  = getMesFromRegistro(r);
     const mesCap = mes ? mes.charAt(0).toUpperCase() + mes.slice(1) : '—';
@@ -2466,7 +2433,6 @@ function renderDetalleTable(rows) {
       <td class="px-md py-sm text-on-surface-variant font-mono-data text-[12px]">${exp}</td>
       <td class="px-md py-sm text-right font-mono-data font-bold text-on-surface text-[13px]">${Number(qty||0).toLocaleString('es-PE')}</td>
     </tr>`;
-  }).join('');
   }).join('') + _moreRow('detalle', rows.length, 12);
 
   const total = rows.reduce((s, r) => s + getCantidad(r), 0);
